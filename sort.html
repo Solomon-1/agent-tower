@@ -97,7 +97,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const stamp=()=>new Date().toISOString().replace(/\.\d+Z$/,'Z').replace(/:/g,'-');
 const rnd=()=>Math.random().toString(36).slice(2,7);
-const S={demo:false,dirs:{},tickets:{},queue:[],labels:{},prior:[],buf:[],out:[],hist:[],n:0,cur:null,shownAt:0,
+const S={demo:false,dirs:{},archived:{},tickets:{},queue:[],labels:{},prior:[],buf:[],out:[],hist:[],n:0,cur:null,shownAt:0,
   session:'sort-'+stamp()+'-'+rnd(),declined:{},rulesDirty:false,lastRules:0};
 function toast(t,ms){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||1800);}
 try{S.out=JSON.parse(localStorage.getItem('sort.unsent')||'[]');}catch(e){}
@@ -137,19 +137,45 @@ async function loadDrive(){
   const [rows,idx,lf]=await Promise.all([
     read(rr.id).then(JSON.parse),
     list(INDEX_DIR,'tkt-index',2).then(f=>f[0]?read(f[0].id).then(JSON.parse):null).catch(()=>null),
-    list(S.dirs.labels,'labels-',500)]);
+    list(S.dirs.labels,'labels-',500),
+    loadArchived()]);
   const cases=(idx&&idx.cases)||{};
   S.tickets={};
   for(const r of rows.rows||[]){const c=cases[r.id]||Object.values(cases).find(x=>x&&x.id===r.id)||{};
     const step=(c.plan||[]).find(p=>p.id===c.current_step)||(c.plan||[]).find(p=>p.status!=='DONE'&&p.status!=='SKIPPED');
     S.tickets[r.id]={id:r.id,title:r.title,status:r.status,desk:r.desk,due:r.due||(c.deadline&&c.deadline!=='unset'?c.deadline:null),
       file_id:r.file_id,updated:r.updated_at,next:(step&&step.action)||c.next_action||'',steps:(c.plan||[]).length,project:c.project||''};}
+  for(const id of Object.keys(S.archived))delete S.tickets[id];// rank-rows lags up to an hour behind the archive
   S.rowsFile=rr.title;
   const prior=await pool(lf.filter(f=>/\.json$/.test(f.title)),f=>read(f.id).then(JSON.parse));
   S.prior=[];for(const p of prior)for(const it of (p&&p.items)||[])S.prior.push(it);
   for(const o of S.out)for(const it of o.items)S.prior.push(it);
   for(const it of S.prior)if(it.verdict!=='skip')S.labels[it.id]=it;
   buildQueue();flush();
+  autoArchive();
+}
+// Archive logs say what is in Tickets/Archive now (newest entry per id wins: archive, then maybe restore).
+async function loadArchived(){
+  S.archived={};
+  const fs=[].concat(...await Promise.all([list(S.dirs.archive,'archive-',500),list(S.dirs.archive,'restore-',500)])).filter(f=>/\.json$/.test(f.title));
+  const logs=(await pool(fs,f=>read(f.id).then(JSON.parse))).filter(Boolean).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  for(const l of logs)for(const r of l.items||[]){if(!r.ok)continue;if(l.kind==='archive')S.archived[r.id]=r;else delete S.archived[r.id];}
+}
+// Elisha 2026-12-02: "Use your new knowledge to auto archive noise". Unsorted tickets the current rules call noise are archived
+// (logged with the rule, restorable in Archived) and leave the deck. Runs on load and after each saved batch. Not labels:
+// a rule's own archives never count as his swipes, so the rules do not feed on themselves.
+async function autoArchive(){
+  if(S.demo||S.autoBusy||!S.dirs.archive)return;S.autoBusy=true;
+  try{
+    const rules=learn(),hits=[];
+    for(const t of Object.values(S.tickets)){if(S.labels[t.id]||S.archived[t.id]||t===S.cur)continue;
+      const r=predict(t,rules);if(r&&r.verdict==='noise')hits.push({id:t.id,title:t.title,file_id:t.file_id,rule:KEY_WORDS[r.key]+': '+ruleLabel(r)+' ('+r.noise+' noise / '+r.signal+' signal)'});}
+    if(!hits.length)return;
+    const ids=new Set(hits.map(h=>h.id));S.queue=S.queue.filter(t=>!ids.has(t.id));updStats();
+    const res=await archiveMany(hits,null,'rule');
+    for(const r of res)if(r&&r.ok){S.archived[r.id]=r;delete S.tickets[r.id];}
+  }catch(e){toast('Auto-archive paused: '+(e.message||e));}
+  finally{S.autoBusy=false;}
 }
 // Order: one card from each family first (biggest families first), so early swipes teach the most; then the rest.
 function buildQueue(){
@@ -247,6 +273,7 @@ async function flush(){
       for(const it of b.items)S.prior.push(it);
       S.out.shift();keep();
       const noise=b.items.filter(i=>i.verdict==='noise');if(noise.length)await archiveMany(noise,name);
+      setTimeout(autoArchive,0);
     }
   }catch(e){toast('Saving paused: '+(e.message||e)+'. Will retry.');}
   S.flushing=false;
@@ -277,21 +304,23 @@ async function moveTicket(id,fileId,from,to){
   try{await call('update_file',{fileId:folder,parentId:to});}finally{await rel();}
   return {folder_id:folder,folder_title:d.title};
 }
-async function archiveMany(items,labelsName){
-  const res=await pool(items,async it=>{const t=S.tickets[it.id]||{};
-    try{const m=await moveTicket(it.id,t.file_id||it.file_id,TICKETS,ARCHIVE);return Object.assign({id:it.id,title:it.title,ok:true,file_id:t.file_id||it.file_id},m);}
-    catch(e){return {id:it.id,title:it.title,ok:false,error:String(e.message||e),file_id:t.file_id||it.file_id};}},4);
+async function archiveMany(items,labelsName,by){
+  const res=await pool(items,async it=>{const t=S.tickets[it.id]||{},base={id:it.id,title:it.title,file_id:t.file_id||it.file_id,by:by||'swipe',rule:it.rule||null};
+    try{const m=await moveTicket(it.id,base.file_id,TICKETS,ARCHIVE);return Object.assign(base,{ok:true},m);}
+    catch(e){return Object.assign(base,{ok:false,error:String(e.message||e)});}},4);
   await logArchive('archive',res,labelsName);
+  for(const r of res)if(r&&r.ok)S.archived[r.id]=r;
   const ok=res.filter(r=>r&&r.ok).length,bad=res.length-ok;
-  toast(ok+' archived'+(bad?', '+bad+' not moved (see Archived)':''),2600);
+  toast((by==='rule'?'Your rules archived ':'')+ok+(by==='rule'?' noise tickets':' archived')+(bad?', '+bad+' not moved (see Archived)':''),3000);
+  return res;
 }
 async function logArchive(kind,res,labelsName){
   const name=kind+'-'+stamp()+'-'+rnd();
   const body={schema:'ticket-sort.archive/1',kind,session_id:S.session,labels_file:labelsName||null,at:new Date().toISOString(),
     tickets_folder:TICKETS,archive_folder:ARCHIVE,items:res.filter(Boolean)};
   await call('create_file',{parentId:S.dirs.archive,title:name+'.json',textContent:JSON.stringify(body,null,1),contentMimeType:'application/json',disableConversionToGoogleType:true}).catch(()=>{});
-  await call('create_file',{parentId:S.dirs.archive,title:name+'.md',textContent:'# '+name+'\n\n'+(kind==='archive'?'Tickets Elisha swiped as noise, moved from Tickets to Tickets/Archive. Restore: Ticket Sort > Archived, or move the folder back to Tickets in Drive.':'Tickets restored from Tickets/Archive to Tickets.')+' Machine copy: '+name+'.json. Parent: [[Signal Training]]\n\n| Ticket | Title | Moved | Note |\n|---|---|---|---|\n'+
-    body.items.map(r=>'| [['+r.id+']] | '+[r.title,r.ok?'yes':'no',r.error||''].map(cell).join(' | ')+' |').join('\n')+'\n',contentMimeType:'text/markdown',disableConversionToGoogleType:true}).catch(()=>{});
+  await call('create_file',{parentId:S.dirs.archive,title:name+'.md',textContent:'# '+name+'\n\n'+(kind==='archive'?'Tickets moved from Tickets to Tickets/Archive as noise (Elisha swiped it, or the rule shown). Restore: Ticket Sort > Archived, or move the folder back to Tickets in Drive.':'Tickets restored from Tickets/Archive to Tickets.')+' Machine copy: '+name+'.json. Parent: [[Signal Training]]\n\n| Ticket | Title | Moved | By | Note |\n|---|---|---|---|---|\n'+
+    body.items.map(r=>'| [['+r.id+']] | '+[r.title,r.ok?'yes':'no',r.rule?'rule '+r.rule:(r.by||'swipe'),r.error||''].map(cell).join(' | ')+' |').join('\n')+'\n',contentMimeType:'text/markdown',disableConversionToGoogleType:true}).catch(()=>{});
 }
 async function showArchived(){
   if(S.archOpen){S.archOpen=false;$('bArch').textContent='Archived';S.cur?render():next();return;}
@@ -304,12 +333,12 @@ async function showArchived(){
   const failed=[];for(const l of logs)if(l.kind==='archive')for(const r of l.items||[])if(!r.ok&&!st[r.id])failed.push(r);
   const rows=Object.values(st).filter(Boolean).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   $('main').innerHTML='<div id="rules"><h3>Archived as noise ('+rows.length+')</h3><p style="margin:0 0 8px;color:var(--mute)">These folders sit in Tickets/Archive. Restore puts one back on your board.</p>'+
-    (rows.length?'<table>'+rows.map(r=>'<tr><td>'+esc(r.title)+'<br><span style="color:var(--mute)">'+esc(r.id)+'</span></td><td><button class="btn small" data-r="'+esc(r.id)+'">Restore</button></td></tr>').join('')+'</table>':'<p>Nothing archived yet.</p>')+
+    (rows.length?'<table>'+rows.map(r=>'<tr><td>'+esc(r.title)+'<br><span style="color:var(--mute)">'+esc(r.id)+(r.rule?' · by rule '+esc(r.rule):'')+'</span></td><td><button class="btn small" data-r="'+esc(r.id)+'">Restore</button></td></tr>').join('')+'</table>':'<p>Nothing archived yet.</p>')+
     (failed.length?'<h3>Not moved</h3><table>'+failed.map(r=>'<tr><td>'+esc(r.title)+'</td><td>'+esc(r.error)+'</td></tr>').join('')+'</table>':'')+'</div>';
   $('main').querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const r=st[b.dataset.r];b.disabled=true;b.textContent='…';
     let out;try{const m=await moveTicket(r.id,r.file_id,ARCHIVE,TICKETS);out=Object.assign({id:r.id,title:r.title,ok:true,file_id:r.file_id},m);}
     catch(e){out={id:r.id,title:r.title,ok:false,error:String(e.message||e),file_id:r.file_id};}
-    await logArchive('restore',[out]);b.textContent=out.ok?'Restored':'Failed';toast(out.ok?'Restored to your board':'Restore failed: '+out.error,2600);});
+    await logArchive('restore',[out]);if(out.ok)delete S.archived[r.id];b.textContent=out.ok?'Restored':'Failed';toast(out.ok?'Restored to your board':'Restore failed: '+out.error,2600);});
 }
 const cell=x=>String(x==null?'':x).replace(/\|/g,'/').replace(/\n/g,' ');
 function labelsMd(b,name){
