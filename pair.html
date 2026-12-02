@@ -91,7 +91,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#1b1b1b;font-weig
 // Tasks Mirror reads the newest elo-*.json and adds up to +-25 points to a ticket's pick score (urgency still leads).
 const TOWER='15vD8tWz4E-A8cAYP4GHFaq6Q9nU9HNIs',ST='Signal Training',RANK_DIR='1F-rmN7iPc1_SY0pfkps3vvU3kWwR7pXA';
 const START=1500,K=32,FLUSH_N=8;
-const STANDING=[/^\s*(prior|previous|earlier)\s+open\s+items\b|\bstill\s+stands?\b|^\s*\d+\s+open\s+(items|tasks)\b|^\s*open\s+items\s+(still|remain)/i,/\bfield\s+service\b|\bservice\s+reports?\b|\bmissing[\s-]+reports?\b/i,/\bgroup\s+(members?|social|roster|overseer|assistant|visits?|arrangements?)\b|\b(field\s+service|service|my|your|his)\s+group\b|\bgroup\s+of\s+\d+\b/i];// sort.html STANDING
+const STANDING=[/^\s*(prior|previous|earlier)\s+open\s+items\b|\bstill\s+stands?\b|^\s*\d+\s+open\s+(items|tasks)\b|^\s*open\s+items\s+(still|remain)|^\s*still\s+open\s*:/i,/\bfield\s+service\b|\bservice\s+reports?\b|\bmissing[\s-]+reports?\b/i,/\bgroup\s+(members?|social|roster|overseer|assistant|visits?|arrangements?)\b|\b(field\s+service|service|my|your|his)\s+group\b|\bgroup\s+of\s+\d+\b/i];// sort.html STANDING
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const stamp=()=>new Date().toISOString().replace(/\.\d+Z$/,'Z').replace(/:/g,'-');
