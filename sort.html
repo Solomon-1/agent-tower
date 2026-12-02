@@ -117,6 +117,10 @@ function ageBucket(d){return d==null?'unknown':d<=7?'0-7':d<=30?'8-30':d<=60?'31
 function features(t){const w=words(t.title);const s=src(t.id);
   return {src:s,fam1:w[0]||'',fam2:w.slice(0,2).join(' '),status:t.status||'',age:ageBucket(ageDays(t.id))};}
 // Rule keys, most specific first. A prediction uses the first key that has a rule.
+// Standing rules Elisha said in words (Signal Training/README.md "Standing rules"); checked before learned rules.
+// 2026-12-02: "I dislike the 'this is a big pile of open tasks' reminder tickets. They're duplicates and difficult to convert to action."
+const STANDING=[{key:'standing',value:'pile of prior open items',verdict:'noise',noise:0,signal:0,n:0,
+  re:/^\s*(prior|previous|earlier)\s+open\s+items\b|\bstill\s+stands?\b|^\s*\d+\s+open\s+(items|tasks)\b|^\s*open\s+items\s+(still|remain)/i}];
 const KEYS=[['fam2',f=>f.fam2],['fam1',f=>f.fam1],['src+status',f=>f.src+'|'+f.status],['src+age',f=>f.src+'|'+f.age],['src',f=>f.src]];
 
 // ---------- Drive ----------
@@ -202,7 +206,7 @@ function learn(){
   rules.sort((a,b)=>KEYS.findIndex(k=>k[0]===a.key)-KEYS.findIndex(k=>k[0]===b.key)||b.n-a.n);
   return rules;
 }
-function predict(t,rules){const f=features(t);const idx={};for(const r of rules)idx[r.key+'='+r.value]=r;
+function predict(t,rules){for(const r of STANDING)if(r.re.test(t.title||''))return r;const f=features(t);const idx={};for(const r of rules)idx[r.key+'='+r.value]=r;
   for(const [k,fn] of KEYS){const r=idx[k+'='+fn(f)];if(r)return r;}return null;}
 
 // ---------- flow ----------
@@ -357,6 +361,7 @@ async function writeRules(force){
   const body={schema:'ticket-sort.rules/1',built_at:new Date().toISOString(),built_by:'sort.html',min_n:MIN_N,min_share:MIN_SHARE,
     label_counts:{noise:labs.filter(l=>l.verdict==='noise').length,signal:labs.filter(l=>l.verdict==='signal').length,done:labs.filter(l=>l.verdict==='done').length},
     labeled:{noise:labs.filter(l=>l.verdict==='noise').map(l=>l.id),signal:labs.filter(l=>l.verdict==='signal').map(l=>l.id),done:labs.filter(l=>l.verdict==='done').map(l=>l.id)},
+    standing:STANDING.map(r=>({key:r.key,value:r.value,verdict:r.verdict,pattern:r.re.source,flags:'i'})),
     rules:rules.map(r=>({key:r.key,value:r.value,verdict:r.verdict,noise:r.noise,signal:r.signal,n:r.n,share:r.share,examples:r.examples})),
     predictions:pred};
   const name='rules-'+stamp();
@@ -366,8 +371,8 @@ async function writeRules(force){
     S.rulesDirty=false;S.lastRules=Date.now();
   }catch(e){toast('Rules not saved: '+(e.message||e));}
 }
-const KEY_WORDS={'fam2':'Title starts with','fam1':'First word','src+status':'Source and status','src+age':'Source and age','src':'Source'};
-function ruleLabel(r){if(r.key==='src')return SRC_NAME[r.value]||r.value;if(r.key.startsWith('src+')){const [a,b]=r.value.split('|');return (SRC_NAME[a]||a)+', '+b;}return '“'+r.value+'…”';}
+const KEY_WORDS={'standing':'Standing rule','fam2':'Title starts with','fam1':'First word','src+status':'Source and status','src+age':'Source and age','src':'Source'};
+function ruleLabel(r){if(r.key==='standing')return r.value;if(r.key==='src')return SRC_NAME[r.value]||r.value;if(r.key.startsWith('src+')){const [a,b]=r.value.split('|');return (SRC_NAME[a]||a)+', '+b;}return '“'+r.value+'…”';}
 function rulesMd(b,name){
   return '# Ticket rules '+b.built_at.slice(0,16).replace('T',' ')+' UTC\n\nLearned from Elisha\'s Ticket Sort swipes. Machine copy: '+name+'.json. Method: [[Signal Training]] README section 3. Parent: [[Signal Training]]\n\n'+
     'Labels: '+b.label_counts.noise+' noise, '+b.label_counts.signal+' signal, '+b.label_counts.done+' done.\n\n'+
