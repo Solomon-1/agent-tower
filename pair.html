@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Which First</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Which first">
+<meta name="theme-color" content="#1b2340">
+<style>
+:root{--bg:#f4f1e8;--ink:#1d2233;--mute:#5d6478;--card:#fff;--line:#d9d4c4;--acc:#c98a12;--good:#2e7d4f;--bad:#b3261e;--done:#2f6fd6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b2340;--ink:#f3eedd;--mute:#a9b0c8;--card:#26305a;--line:#3a4677;--acc:#f2b84b;--good:#7ad19b;--bad:#ff8a80;--done:#7fb0ff}}
+:root[data-theme="dark"]{--bg:#1b2340;--ink:#f3eedd;--mute:#a9b0c8;--card:#26305a;--line:#3a4677;--acc:#f2b84b;--good:#7ad19b;--bad:#ff8a80;--done:#7fb0ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:6px;padding:10px 0 6px;font-size:13px;color:var(--mute);max-width:640px;width:100%;margin:0 auto}
+header b{color:var(--ink);font-size:15px;white-space:nowrap}
+header .sp{flex:1}
+.pill{border:1px solid var(--line);border-radius:20px;padding:3px 9px;white-space:nowrap;background:none;color:inherit;font:inherit}
+button.pill{cursor:pointer}
+main{flex:1;display:flex;flex-direction:column;min-height:0;max-width:640px;width:100%;margin:0 auto;position:relative}
+#stage{flex:1;position:relative;min-height:0}
+.card{position:absolute;inset:6px 0 6px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;touch-action:none;user-select:none;cursor:grab;overflow:hidden;will-change:transform}
+.card.back{transform:scale(.96) translateY(10px);opacity:.6;pointer-events:none}
+.card h2{margin:0;font-size:21px;line-height:1.3;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mute)}
+.meta span{border:1px solid var(--line);border-radius:12px;padding:2px 8px}
+.meta .late{color:var(--bad);border-color:var(--bad)}
+.next{font-size:15px;color:var(--mute);overflow:auto;flex:1;min-height:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.next b{color:var(--ink);font-weight:600}
+.fam{font-size:13px;color:var(--mute)}
+.stamp{position:absolute;top:22px;padding:4px 12px;border:3px solid;border-radius:8px;font-weight:800;font-size:22px;letter-spacing:.05em;opacity:0;transform:rotate(-12deg)}
+.stamp.n{right:18px;color:var(--bad);border-color:var(--bad)}
+.stamp.s{left:18px;color:var(--good);border-color:var(--good);transform:rotate(12deg)}
+.stamp.d{left:50%;top:auto;bottom:22px;transform:translateX(-50%);color:var(--done);border-color:var(--done)}
+.sweep{position:absolute;inset:6px 0 6px;background:var(--card);border:2px solid var(--acc);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.sweep h2{margin:0;font-size:19px}
+.sweep ul{margin:0;padding-left:20px;overflow:auto;flex:1;min-height:0;font-size:14px;color:var(--mute)}
+.sweep .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+footer{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px 0 4px;max-width:640px;width:100%;margin:0 auto}
+footer.sub{grid-template-columns:repeat(3,1fr);padding:0 0 12px}
+footer[hidden]{display:none}
+button.btn{font:inherit;font-size:15px;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px 4px;cursor:pointer}
+button.small{font-size:13px;padding:9px 4px}
+button.noise{border-color:var(--bad);color:var(--bad);font-weight:650}
+button.signal{border-color:var(--good);color:var(--good);font-weight:650}
+button.donebtn{border-color:var(--done);color:var(--done)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1b1b1b;font-weight:650}
+#mic.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;color:var(--mute);padding:10px}
+.center h1{color:var(--ink);margin:0;font-size:24px}
+.center button{max-width:300px;width:100%}
+#rules{flex:1;overflow:auto;font-size:14px}
+#rules h3{font-size:16px;margin:12px 0 6px}
+#rules table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card);border-radius:8px}
+#rules td,#rules th{text-align:left;padding:5px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+#rules .n{color:var(--bad);font-weight:650}#rules .s{color:var(--good);font-weight:650}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(130px + env(safe-area-inset-bottom));background:#000c;color:#fff;padding:7px 14px;border-radius:18px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.card{transition:none!important}}
+
+.pair{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0;padding:6px 0}
+.pair .card{position:relative;inset:auto;flex:1;cursor:pointer;touch-action:manipulation;transition:transform .12s,border-color .12s}
+.pair .card:active{transform:scale(.98)}
+.pair .card.win{border-color:var(--good)}
+.vs{text-align:center;font-size:13px;color:var(--mute)}
+#board{flex:1;overflow:auto;font-size:14px}
+#board ol{padding-left:22px}#board li{margin:4px 0}#board small{color:var(--mute)}
+</style>
+</head>
+<body>
+<header><b>Which first?</b><span class="sp"></span><span class="pill" id="tally">–</span><button class="pill" id="bBoard">Ranking</button></header>
+<main id="main"><div class="center"><h1>Which first?</h1><p>Two tickets at a time. Tap the one that matters more to you. Every tap trains the order of your top 5.</p><button class="btn pri" id="go">Sign in with Google</button></div></main>
+<footer class="sub" id="foot2" hidden style="grid-template-columns:1fr 1fr">
+  <button class="btn small" id="bUndo">↶ Undo</button>
+  <button class="btn small" id="bSkip">Can't say, skip</button>
+</footer>
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="shim.js"></script>
+<script>
+(function(){
+'use strict';
+// Which First: pairwise priority game. Elisha 2026-12-02: "Show two tickets and I will click the higher priority one".
+// Contract: Drive Agent Tower/Signal Training/README.md "Pairwise priority" (schemas ticket-priority.pair/1, ticket-priority.elo/1).
+// Deterministic Elo: every rating is a replay of all pair files in time order (start 1500, K 32), so any engine can rebuild it.
+// Tasks Mirror reads the newest elo-*.json and adds up to +-25 points to a ticket's pick score (urgency still leads).
+const TOWER='15vD8tWz4E-A8cAYP4GHFaq6Q9nU9HNIs',ST='Signal Training',RANK_DIR='1F-rmN7iPc1_SY0pfkps3vvU3kWwR7pXA';
+const START=1500,K=32,FLUSH_N=8;
+const STANDING=[/^\s*(prior|previous|earlier)\s+open\s+items\b|\bstill\s+stands?\b|^\s*\d+\s+open\s+(items|tasks)\b|^\s*open\s+items\s+(still|remain)/i,/\bfield\s+service\b|\bservice\s+reports?\b|\bmissing[\s-]+reports?\b/i,/\bgroup\s+(members?|social|roster|overseer|assistant|visits?|arrangements?)\b|\b(field\s+service|service|my|your|his)\s+group\b|\bgroup\s+of\s+\d+\b/i];// sort.html STANDING
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stamp=()=>new Date().toISOString().replace(/\.\d+Z$/,'Z').replace(/:/g,'-');
+const rnd=()=>Math.random().toString(36).slice(2,7);
+const S={demo:false,dirs:{},tickets:{},prior:[],buf:[],out:[],n:0,pair:null,shownAt:0,session:'pair-'+stamp()+'-'+rnd(),recent:[]};
+function toast(t,ms){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||1800);}
+try{S.out=JSON.parse(localStorage.getItem('pair.unsent')||'[]');}catch(e){}
+const keep=()=>{try{localStorage.setItem('pair.unsent',JSON.stringify(S.out));}catch(e){}};
+
+// ---------- Elo (README "Pairwise priority"; keep TasksMirror.gs in step) ----------
+function elo(items){const R={};
+  const g=id=>R[id]=R[id]||{r:START,n:0,w:0};
+  for(const it of items){if(!it||!it.winner||it.winner==='skip')continue;const A=g(it.a),B=g(it.b);
+    const ea=1/(1+Math.pow(10,(B.r-A.r)/400)),sa=it.winner===it.a?1:0;
+    A.r+=K*(sa-ea);B.r+=K*((1-sa)-(1-ea));A.n++;B.n++;if(sa)A.w++;else B.w++;}
+  for(const k in R)R[k].r=Math.round(R[k].r*10)/10;return R;}
+const allItems=()=>S.prior.concat(...S.out.map(o=>o.items),S.buf);
+
+// ---------- Drive ----------
+const call=(tool,args)=>HOST.mcp.callTool('Google Drive',tool,args).then(r=>r.payload);
+const text=b64=>new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));
+async function child(parent,name,make){const r=await call('search_files',{query:"parentId = '"+parent+"' and title = '"+name+"'",pageSize:5});
+  let id=((r.files||[])[0]||{}).id;if(!id&&make)id=(await call('create_file',{parentId:parent,title:name,mimeType:'application/vnd.google-apps.folder'})).id;return id;}
+async function list(parent,prefix,n){const r=await call('search_files',{query:"parentId = '"+parent+"' and title contains '"+prefix+"'",pageSize:n||200,orderBy:'createdTime desc'});return r.files||[];}
+async function read(id){return text((await call('download_file_content',{fileId:id})).content);}
+async function pool(items,f,k){const out=[];let i=0;await Promise.all(Array.from({length:k||6},async()=>{while(i<items.length){const j=i++;try{out[j]=await f(items[j]);}catch(e){out[j]=null;}}}));return out;}
+
+async function loadDrive(){
+  setCenter('Loading your tickets…');
+  S.dirs.st=await child(TOWER,ST,true);
+  [S.dirs.pairs,S.dirs.rules,S.dirs.archive]=await Promise.all([child(S.dirs.st,'pairs',true),child(S.dirs.st,'rules',true),child(S.dirs.st,'archive',true)]);
+  const rr=(await list(RANK_DIR,'rank-rows-',3)).filter(f=>/\.json$/.test(f.title))[0];
+  if(!rr)return setCenter('No rank-rows file yet. Try again in an hour.',true);
+  const [rows,rules,pf,arch]=await Promise.all([read(rr.id).then(JSON.parse),
+    list(S.dirs.rules,'rules-',3).then(f=>{f=f.filter(x=>/\.json$/.test(x.title));return f[0]?read(f[0].id).then(JSON.parse):null;}).catch(()=>null),
+    list(S.dirs.pairs,'pairs-',500),loadArchived()]);
+  const noise=new Set(((rules&&rules.labeled&&rules.labeled.noise)||[]).concat((rules&&rules.predictions&&rules.predictions.noise)||[]));
+  S.tickets={};
+  for(const r of rows.rows||[]){
+    if(arch.has(r.id)||noise.has(r.id)||STANDING.some(re=>re.test(r.title||'')))continue;
+    if(/^(COMPLETE|CANCELLED|CLOSED|DONE)$/.test(r.status||''))continue;
+    S.tickets[r.id]={id:r.id,title:r.title,status:r.status,due:r.due||null,quadrant:r.quadrant||null,next:r.next_action||''};}
+  const prior=await pool(pf.filter(f=>/\.json$/.test(f.title)),f=>read(f.id).then(JSON.parse));
+  S.prior=[];for(const p of prior.filter(Boolean).sort((a,b)=>String(a.written).localeCompare(String(b.written))))for(const it of p.items||[])S.prior.push(it);
+  S.rowsFile=rr.title;flush();next();
+}
+async function loadArchived(){
+  const out=new Set();
+  const fs=[].concat(...await Promise.all([list(S.dirs.archive,'archive-',500),list(S.dirs.archive,'restore-',500)])).filter(f=>/\.json$/.test(f.title));
+  const logs=(await pool(fs,f=>read(f.id).then(JSON.parse))).filter(Boolean).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  for(const l of logs)for(const r of l.items||[]){if(!r.ok)continue;if(l.kind==='archive')out.add(r.id);else out.delete(r.id);}
+  return out;
+}
+
+// ---------- pairing ----------
+// The least-compared ticket meets the closest-rated one it has not just seen: few taps settle the order near the top.
+function choose(){
+  const ids=Object.keys(S.tickets);if(ids.length<2)return null;
+  const R=elo(allItems()),r=id=>(R[id]||{r:START}).r,n=id=>(R[id]||{n:0}).n;
+  const fresh=ids.filter(id=>!S.recent.includes(id));const pool=fresh.length>=2?fresh:ids;
+  pool.sort((a,b)=>n(a)-n(b)||Math.random()-.5);
+  const a=pool[0],near=pool.slice(1).sort((x,y)=>Math.abs(r(x)-r(a))-Math.abs(r(y)-r(a))||n(x)-n(y)).slice(0,4);
+  const b=near[Math.floor(Math.random()*near.length)];
+  return Math.random()<.5?[a,b]:[b,a];
+}
+function next(){
+  const p=choose();S.pair=p;
+  if(!p)return setCenter('Not enough open tickets to compare.',true);
+  S.recent=S.recent.concat(p).slice(-6);S.shownAt=performance.now();render();upd();
+}
+function pick(w){
+  if(!S.pair)return;const [a,b]=S.pair;
+  S.buf.push({a,b,winner:w,a_title:S.tickets[a].title,b_title:S.tickets[b].title,ms_to_answer:Math.round(performance.now()-S.shownAt),at:new Date().toISOString()});
+  if(w!=='skip')S.n++;
+  if(S.buf.length>=FLUSH_N)queueBatch();next();
+}
+function undo(){if(!S.buf.length)return toast('Nothing to undo in this batch');const it=S.buf.pop();if(it.winner!=='skip')S.n--;S.pair=[it.a,it.b];render();upd();}
+function queueBatch(){if(!S.buf.length)return;S.out.push({stamp:stamp()+'-'+rnd(),items:S.buf});S.buf=[];keep();flush();}
+async function flush(){
+  if(S.demo||!S.dirs.pairs||S.flushing)return;S.flushing=true;
+  try{
+    while(S.out.length){
+      const b=S.out[0],name='pairs-'+b.stamp;
+      const body={schema:'ticket-priority.pair/1',session_id:S.session,rows_file:S.rowsFile||null,written:new Date().toISOString(),items:b.items};
+      await call('create_file',{parentId:S.dirs.pairs,title:name+'.json',textContent:JSON.stringify(body,null,1),contentMimeType:'application/json',disableConversionToGoogleType:true});
+      for(const it of b.items)S.prior.push(it);S.out.shift();keep();
+    }
+    await writeElo();
+  }catch(e){toast('Saving paused: '+(e.message||e)+'. Will retry.');}
+  S.flushing=false;
+}
+async function writeElo(){
+  const R=elo(S.prior),ids=Object.keys(R).sort((a,b)=>R[b].r-R[a].r);if(!ids.length)return;
+  const title=id=>(S.tickets[id]||{}).title||(S.prior.find(x=>x.a===id)||{}).a_title||(S.prior.find(x=>x.b===id)||{}).b_title||'';
+  const body={schema:'ticket-priority.elo/1',built_at:new Date().toISOString(),built_by:'pair.html',start:START,k:K,
+    comparisons:S.prior.filter(x=>x.winner&&x.winner!=='skip').length,ratings:Object.fromEntries(ids.map(id=>[id,Object.assign({title:title(id)},R[id])]))};
+  const name='elo-'+stamp();
+  await call('create_file',{parentId:S.dirs.pairs,title:name+'.json',textContent:JSON.stringify(body,null,1),contentMimeType:'application/json',disableConversionToGoogleType:true});
+  const md='# Priority ratings '+body.built_at.slice(0,16).replace('T',' ')+' UTC\n\nParent: [[README]] (Signal Training, "Pairwise priority"). From '+body.comparisons+' of Elisha\'s taps in [[pair.html]]; Elo start '+START+', K '+K+'. Tasks Mirror adds (rating - 1500) / 8, capped at 25 points either way, once a ticket has 2+ comparisons.\n\n| # | Ticket | Rating | Won / seen |\n|---|---|---|---|\n'+
+    ids.map((id,i)=>'| '+(i+1)+' | [['+id+']] '+title(id).replace(/\|/g,'/')+' | '+R[id].r+' | '+R[id].w+' / '+R[id].n+' |').join('\n')+'\n';
+  await call('create_file',{parentId:S.dirs.pairs,title:name+'.md',textContent:md,contentMimeType:'text/markdown',disableConversionToGoogleType:true}).catch(()=>{});
+}
+
+// ---------- view ----------
+function setCenter(msg,end){$('main').innerHTML='<div class="center"><p>'+esc(msg)+'</p>'+(end?'<button class="btn" id="again">Reload tickets</button>':'')+'</div>';$('foot2').hidden=true;
+  if(end)$('again').onclick=()=>{queueBatch();S.demo?(S.tickets=demoTickets(),next()):loadDrive().catch(fail);};}
+function cardHtml(t,side){
+  const late=t.due&&Date.parse(String(t.due).slice(0,10))<Date.now()-864e5;
+  return '<div class="card" data-id="'+esc(t.id)+'" role="button" tabindex="0" aria-label="'+esc(t.title)+' matters more"><h2>'+esc(t.title)+'</h2><div class="meta">'+
+    (t.quadrant?'<span>Q'+esc(t.quadrant)+'</span>':'')+(t.due?'<span class="'+(late?'late':'')+'">due '+esc(String(t.due).slice(0,10))+'</span>':'')+'<span>'+esc(t.id)+'</span></div>'+
+    (t.next&&t.next!==t.title?'<div class="next"><b>Next step:</b> '+esc(String(t.next).slice(0,300))+'</div>':'<div class="next"></div>')+'</div>';}
+function render(){
+  const [a,b]=S.pair;$('foot2').hidden=false;
+  $('main').innerHTML='<div class="pair">'+cardHtml(S.tickets[a])+'<div class="vs">tap the one that matters more · ← / → keys</div>'+cardHtml(S.tickets[b])+'</div>';
+  $('main').querySelectorAll('.card').forEach(el=>el.onclick=()=>{el.classList.add('win');setTimeout(()=>pick(el.dataset.id),120);});
+}
+function upd(){$('tally').textContent=S.n+' this session';}
+function board(){
+  if(S.boardOpen){S.boardOpen=false;$('bBoard').textContent='Ranking';return next();}
+  S.boardOpen=true;$('bBoard').textContent='Back';$('foot2').hidden=true;
+  const R=elo(allItems()),ids=Object.keys(R).filter(id=>S.tickets[id]).sort((a,b)=>R[b].r-R[a].r);
+  $('main').innerHTML='<div id="board"><h3>Your priority order so far</h3>'+(ids.length?'<ol>'+ids.map(id=>'<li>'+esc(S.tickets[id].title)+' <small>'+R[id].r+' · '+R[id].w+'/'+R[id].n+'</small></li>').join('')+'</ol>':'<p>No taps yet.</p>')+'</div>';
+}
+$('bBoard').onclick=board;$('bUndo').onclick=undo;$('bSkip').onclick=()=>pick('skip');
+addEventListener('keydown',e=>{if(!S.pair||S.boardOpen)return;if(e.key==='ArrowLeft'||e.key==='ArrowUp')pick(S.pair[0]);else if(e.key==='ArrowRight'||e.key==='ArrowDown')pick(S.pair[1]);else if(e.key===' '){e.preventDefault();pick('skip');}});
+addEventListener('visibilitychange',()=>{if(document.hidden)queueBatch();});
+setInterval(()=>{if(S.buf.length)queueBatch();},30000);
+
+// ---------- start ----------
+function fail(e){setCenter('Something went wrong: '+(e.message||e),true);}
+HOST.auth.onNeed=()=>{toast('Sign-in expired. Tap anywhere to renew.');addEventListener('click',()=>HOST.signIn(true).catch(()=>{}),{once:true});};
+$('go').onclick=()=>{if(HOST.fresh())return loadDrive().catch(fail);HOST.signIn(false).then(()=>loadDrive().catch(fail),e=>toast('Sign-in did not finish: '+e.message));};
+function demoTickets(){const T={};[['TKT-20261117-301','Pick up contacts'],['TKT-20261125-301','Call Dior about job offer'],['TKT-20260927-601','Send Quinten speakers for his NWS speaker request'],['TKT-20261106-603','Generate Hygiene Hero cards'],['TKT-20261004-501','Find a public speaker for Sun Nov 29']].forEach(([id,title])=>T[id]={id,title,next:''});return T;}
+if(HOST.fresh())loadDrive().catch(fail);
+})();
+</script>
+</body>
+</html>

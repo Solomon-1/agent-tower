@@ -120,7 +120,11 @@ function features(t){const w=words(t.title);const s=src(t.id);
 // Standing rules Elisha said in words (Signal Training/README.md "Standing rules"); checked before learned rules.
 // 2026-12-02: "I dislike the 'this is a big pile of open tasks' reminder tickets. They're duplicates and difficult to convert to action."
 const STANDING=[{key:'standing',value:'pile of prior open items',verdict:'noise',noise:0,signal:0,n:0,
-  re:/^\s*(prior|previous|earlier)\s+open\s+items\b|\bstill\s+stands?\b|^\s*\d+\s+open\s+(items|tasks)\b|^\s*open\s+items\s+(still|remain)/i}];
+  re:/^\s*(prior|previous|earlier)\s+open\s+items\b|\bstill\s+stands?\b|^\s*\d+\s+open\s+(items|tasks)\b|^\s*open\s+items\s+(still|remain)/i},
+  // 2026-12-02: "I am no longer responsible for field service reports. Glen McHenry is."
+  {key:'standing',value:'field service reports (Glen McHenry owns them now)',verdict:'noise',noise:0,signal:0,n:0,re:/\bfield\s+service\b|\bservice\s+reports?\b|\bmissing[\s-]+reports?\b/i},
+  // 2026-12-02: "I am not a field service group overseer anymore ... I am the service overseer for the hall now."
+  {key:'standing',value:'field service group overseer work (stepped back; now hall service overseer)',verdict:'noise',noise:0,signal:0,n:0,re:/\bgroup\s+(members?|social|roster|overseer|assistant|visits?|arrangements?)\b|\b(field\s+service|service|my|your|his)\s+group\b|\bgroup\s+of\s+\d+\b/i}];
 const KEYS=[['fam2',f=>f.fam2],['fam1',f=>f.fam1],['src+status',f=>f.src+'|'+f.status],['src+age',f=>f.src+'|'+f.age],['src',f=>f.src]];
 
 // ---------- Drive ----------
