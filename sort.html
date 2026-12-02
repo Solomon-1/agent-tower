@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ticket Sort</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sort">
+<meta name="theme-color" content="#1b2340">
+<style>
+:root{--bg:#f4f1e8;--ink:#1d2233;--mute:#5d6478;--card:#fff;--line:#d9d4c4;--acc:#c98a12;--good:#2e7d4f;--bad:#b3261e;--done:#2f6fd6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b2340;--ink:#f3eedd;--mute:#a9b0c8;--card:#26305a;--line:#3a4677;--acc:#f2b84b;--good:#7ad19b;--bad:#ff8a80;--done:#7fb0ff}}
+:root[data-theme="dark"]{--bg:#1b2340;--ink:#f3eedd;--mute:#a9b0c8;--card:#26305a;--line:#3a4677;--acc:#f2b84b;--good:#7ad19b;--bad:#ff8a80;--done:#7fb0ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:6px;padding:10px 0 6px;font-size:13px;color:var(--mute);max-width:640px;width:100%;margin:0 auto}
+header b{color:var(--ink);font-size:15px;white-space:nowrap}
+header .sp{flex:1}
+.pill{border:1px solid var(--line);border-radius:20px;padding:3px 9px;white-space:nowrap;background:none;color:inherit;font:inherit}
+button.pill{cursor:pointer}
+main{flex:1;display:flex;flex-direction:column;min-height:0;max-width:640px;width:100%;margin:0 auto;position:relative}
+#stage{flex:1;position:relative;min-height:0}
+.card{position:absolute;inset:6px 0 6px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;touch-action:none;user-select:none;cursor:grab;overflow:hidden;will-change:transform}
+.card.back{transform:scale(.96) translateY(10px);opacity:.6;pointer-events:none}
+.card h2{margin:0;font-size:21px;line-height:1.3;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mute)}
+.meta span{border:1px solid var(--line);border-radius:12px;padding:2px 8px}
+.meta .late{color:var(--bad);border-color:var(--bad)}
+.next{font-size:15px;color:var(--mute);overflow:auto;flex:1;min-height:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.next b{color:var(--ink);font-weight:600}
+.fam{font-size:13px;color:var(--mute)}
+.stamp{position:absolute;top:22px;padding:4px 12px;border:3px solid;border-radius:8px;font-weight:800;font-size:22px;letter-spacing:.05em;opacity:0;transform:rotate(-12deg)}
+.stamp.n{right:18px;color:var(--bad);border-color:var(--bad)}
+.stamp.s{left:18px;color:var(--good);border-color:var(--good);transform:rotate(12deg)}
+.stamp.d{left:50%;top:auto;bottom:22px;transform:translateX(-50%);color:var(--done);border-color:var(--done)}
+.sweep{position:absolute;inset:6px 0 6px;background:var(--card);border:2px solid var(--acc);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.sweep h2{margin:0;font-size:19px}
+.sweep ul{margin:0;padding-left:20px;overflow:auto;flex:1;min-height:0;font-size:14px;color:var(--mute)}
+.sweep .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+footer{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px 0 4px;max-width:640px;width:100%;margin:0 auto}
+footer.sub{grid-template-columns:repeat(3,1fr);padding:0 0 12px}
+footer[hidden]{display:none}
+button.btn{font:inherit;font-size:15px;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px 4px;cursor:pointer}
+button.small{font-size:13px;padding:9px 4px}
+button.noise{border-color:var(--bad);color:var(--bad);font-weight:650}
+button.signal{border-color:var(--good);color:var(--good);font-weight:650}
+button.donebtn{border-color:var(--done);color:var(--done)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1b1b1b;font-weight:650}
+#mic.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;color:var(--mute);padding:10px}
+.center h1{color:var(--ink);margin:0;font-size:24px}
+.center button{max-width:300px;width:100%}
+#rules{flex:1;overflow:auto;font-size:14px}
+#rules h3{font-size:16px;margin:12px 0 6px}
+#rules table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card);border-radius:8px}
+#rules td,#rules th{text-align:left;padding:5px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+#rules .n{color:var(--bad);font-weight:650}#rules .s{color:var(--good);font-weight:650}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(130px + env(safe-area-inset-bottom));background:#000c;color:#fff;padding:7px 14px;border-radius:18px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.card{transition:none!important}}
+</style>
+</head>
+<body>
+<header><b>Ticket Sort</b><span class="sp"></span><span class="pill" id="left">–</span><span class="pill" id="tally">–</span><button class="pill" id="bRules">Rules</button><button class="pill" id="bArch">Archived</button></header>
+<main id="main"><div class="center"><h1>Ticket Sort</h1><p>Swipe left for noise (it leaves your board, restorable), right for signal, up if it is already done. Every swipe teaches the rules that keep your board clean.</p><button class="btn pri" id="go">Sign in with Google</button><button class="btn" id="demo">Try with sample cards</button></div></main>
+<footer id="foot" hidden>
+  <button class="btn noise" id="bNoise">← Noise</button>
+  <button class="btn donebtn" id="bDone">Done ↑</button>
+  <button class="btn signal" id="bSignal">Signal →</button>
+</footer>
+<footer class="sub" id="foot2" hidden>
+  <button class="btn small" id="bUndo">↶ Undo</button>
+  <button class="btn small" id="mic" title="Hold and say why">🎙 Hold: why</button>
+  <button class="btn small" id="bSkip">Skip</button>
+</footer>
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="shim.js"></script>
+<script>
+(function(){
+'use strict';
+// Ticket Sort. Elisha labels open tickets noise / signal / done. Contract: Drive Agent Tower/Signal Training/README.md
+// (schemas ticket-sort.label/1 and ticket-sort.rules/1). Reads the newest Situation Room rank-rows-*.json (all open tickets)
+// and, for detail, the newest TKT Index tkt-index *.json. Writes create-only files to Signal Training/labels and /rules.
+// Drive is the only store; localStorage only holds unsent labels until they are written.
+const TOWER='15vD8tWz4E-A8cAYP4GHFaq6Q9nU9HNIs',ST='Signal Training';
+const RANK_DIR='1F-rmN7iPc1_SY0pfkps3vvU3kWwR7pXA',INDEX_DIR='1FDiqS0uszEs4pDQ5-PkEo8feLQpFCqad';
+// Noise archive (Elisha's card answer 2026-12-02: "Archive them right away"): a saved noise label moves the ticket's folder
+// from Tickets into Tickets/Archive, which every reader already treats as closed. Nothing is deleted; Restore moves it back.
+const TICKETS='12aqZgJ-watAltKxRFx6BKCnuSq8QhPPK',ARCHIVE='1mkjOhmEsFe43ySaqEMCp162jU6qPRhiP',LEASES='1vNW25EBmI3QMMWbAUPqVCo_9OXw4xvBc';
+const FLUSH_N=10,MIN_N=3,MIN_SHARE=0.8,SWEEP_AT=3;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stamp=()=>new Date().toISOString().replace(/\.\d+Z$/,'Z').replace(/:/g,'-');
+const rnd=()=>Math.random().toString(36).slice(2,7);
+const S={demo:false,dirs:{},tickets:{},queue:[],labels:{},prior:[],buf:[],out:[],hist:[],n:0,cur:null,shownAt:0,
+  session:'sort-'+stamp()+'-'+rnd(),declined:{},rulesDirty:false,lastRules:0};
+function toast(t,ms){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||1800);}
+try{S.out=JSON.parse(localStorage.getItem('sort.unsent')||'[]');}catch(e){}
+const keep=()=>{try{localStorage.setItem('sort.unsent',JSON.stringify(S.out));}catch(e){}};
+
+// ---------- features (README section 2; keep any twin in step) ----------
+const RANGES=[[1,299,'pc'],[301,419,'reminders'],[420,449,'property'],[450,469,'lab'],[470,499,'finance'],[501,599,'routine'],[601,799,'mail'],[801,999,'tower']];
+const SRC_NAME={pc:'Typed on PC',reminders:'Your phone reminders',property:'Landlord desk',lab:'Automation Lab',finance:'Finance desk',routine:'Daily routine / thread ask',mail:'Mail Room',tower:'Added in tower',other:'Other'};
+function src(id){const m=/^TKT-(\d{8})-(\d{3})$/.exec(id||'');if(!m)return 'other';const d=m[1],n=+m[2];
+  if(d==='20260927'&&n>=518&&n<=599)return 'reminders';// one-time reminders import (ID-RANGES.md)
+  for(const [a,b,k] of RANGES)if(n>=a&&n<=b)return k;return 'other';}
+const MON=/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b/g;
+const STOP=new Set(['a','an','the','to','for','of','and','on','in','your','you','my','from','with','by','at','is']);
+function words(t){t=String(t||'').toLowerCase().replace(/[’']s\b/g,'').replace(MON,' ').replace(/[^a-z ]+/g,' ');return t.split(/\s+/).filter(w=>w&&!STOP.has(w));}
+function ageDays(id){const m=/^TKT-(\d{4})(\d{2})(\d{2})/.exec(id||'');if(!m)return null;return Math.floor((Date.now()-Date.UTC(+m[1],m[2]-1,+m[3]))/864e5);}
+function ageBucket(d){return d==null?'unknown':d<=7?'0-7':d<=30?'8-30':d<=60?'31-60':'60+';}
+function features(t){const w=words(t.title);const s=src(t.id);
+  return {src:s,fam1:w[0]||'',fam2:w.slice(0,2).join(' '),status:t.status||'',age:ageBucket(ageDays(t.id))};}
+// Rule keys, most specific first. A prediction uses the first key that has a rule.
+const KEYS=[['fam2',f=>f.fam2],['fam1',f=>f.fam1],['src+status',f=>f.src+'|'+f.status],['src+age',f=>f.src+'|'+f.age],['src',f=>f.src]];
+
+// ---------- Drive ----------
+const call=(tool,args)=>HOST.mcp.callTool('Google Drive',tool,args).then(r=>r.payload);
+const text=b64=>new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));
+async function child(parent,name,make){const r=await call('search_files',{query:"parentId = '"+parent+"' and title = '"+name+"'",pageSize:5});
+  let id=((r.files||[])[0]||{}).id;if(!id&&make)id=(await call('create_file',{parentId:parent,title:name,mimeType:'application/vnd.google-apps.folder'})).id;return id;}
+async function list(parent,prefix,n,order){const r=await call('search_files',{query:"parentId = '"+parent+"' and title contains '"+prefix+"'",pageSize:n||200,orderBy:order||'createdTime desc'});return r.files||[];}
+async function read(id){return text((await call('download_file_content',{fileId:id})).content);}
+async function pool(items,f,k){const out=[];let i=0;await Promise.all(Array.from({length:k||6},async()=>{while(i<items.length){const j=i++;try{out[j]=await f(items[j]);}catch(e){out[j]=null;}}}));return out;}
+
+async function loadDrive(){
+  setCenter('Loading your tickets…');
+  S.dirs.st=await child(TOWER,ST,true);
+  [S.dirs.labels,S.dirs.rules,S.dirs.archive]=await Promise.all([child(S.dirs.st,'labels',true),child(S.dirs.st,'rules',true),child(S.dirs.st,'archive',true)]);
+  const rr=(await list(RANK_DIR,'rank-rows-',3)).filter(f=>/\.json$/.test(f.title))[0];
+  if(!rr)return setCenter('No rank-rows file in the Situation Room yet. Try again in an hour.',true);
+  const [rows,idx,lf]=await Promise.all([
+    read(rr.id).then(JSON.parse),
+    list(INDEX_DIR,'tkt-index',2).then(f=>f[0]?read(f[0].id).then(JSON.parse):null).catch(()=>null),
+    list(S.dirs.labels,'labels-',500)]);
+  const cases=(idx&&idx.cases)||{};
+  S.tickets={};
+  for(const r of rows.rows||[]){const c=cases[r.id]||Object.values(cases).find(x=>x&&x.id===r.id)||{};
+    const step=(c.plan||[]).find(p=>p.id===c.current_step)||(c.plan||[]).find(p=>p.status!=='DONE'&&p.status!=='SKIPPED');
+    S.tickets[r.id]={id:r.id,title:r.title,status:r.status,desk:r.desk,due:r.due||(c.deadline&&c.deadline!=='unset'?c.deadline:null),
+      file_id:r.file_id,updated:r.updated_at,next:(step&&step.action)||c.next_action||'',steps:(c.plan||[]).length,project:c.project||''};}
+  S.rowsFile=rr.title;
+  const prior=await pool(lf.filter(f=>/\.json$/.test(f.title)),f=>read(f.id).then(JSON.parse));
+  S.prior=[];for(const p of prior)for(const it of (p&&p.items)||[])S.prior.push(it);
+  for(const o of S.out)for(const it of o.items)S.prior.push(it);
+  for(const it of S.prior)if(it.verdict!=='skip')S.labels[it.id]=it;
+  buildQueue();flush();
+}
+// Order: one card from each family first (biggest families first), so early swipes teach the most; then the rest.
+function buildQueue(){
+  const open=Object.values(S.tickets).filter(t=>!S.labels[t.id]);
+  const by={};for(const t of open){t.f=features(t);(by[t.f.fam2]=by[t.f.fam2]||[]).push(t);}
+  const fams=Object.values(by).sort((a,b)=>b.length-a.length);
+  const q=[];let more=true,round=0;
+  while(more){more=false;for(const g of fams){if(g[round]){q.push(g[round]);more=true;}}round++;}
+  S.queue=q;S.start=Date.now();next();
+}
+
+// ---------- learning (README section 3) ----------
+function allLabels(){const m={};for(const it of S.prior)m[it.id]=it;for(const it of S.buf)m[it.id]=it;for(const o of S.out)for(const it of o.items)m[it.id]=it;
+  return Object.values(m).filter(it=>it.verdict==='noise'||it.verdict==='signal');}
+function learn(){
+  const T={};
+  for(const it of allLabels()){const f=it.features||features(S.tickets[it.id]||{id:it.id,title:it.title});
+    for(const [k,fn] of KEYS){const v=fn(f);if(!v)continue;const key=k+'='+v;const t=T[key]=T[key]||{key:k,value:v,noise:0,signal:0,examples:[]};
+      t[it.verdict]++;if(t.examples.length<3)t.examples.push(it.title);}}
+  const rules=[];
+  for(const t of Object.values(T)){const n=t.noise+t.signal;if(n<MIN_N)continue;
+    const share=Math.max(t.noise,t.signal)/n;if(share<MIN_SHARE)continue;
+    rules.push(Object.assign({},t,{n,share:+share.toFixed(2),verdict:t.noise>=t.signal?'noise':'signal'}));}
+  rules.sort((a,b)=>KEYS.findIndex(k=>k[0]===a.key)-KEYS.findIndex(k=>k[0]===b.key)||b.n-a.n);
+  return rules;
+}
+function predict(t,rules){const f=features(t);const idx={};for(const r of rules)idx[r.key+'='+r.value]=r;
+  for(const [k,fn] of KEYS){const r=idx[k+'='+fn(f)];if(r)return r;}return null;}
+
+// ---------- flow ----------
+function next(){
+  S.cur=null;
+  const sw=sweepOffer();if(sw)return renderSweep(sw);
+  const t=S.queue.shift();
+  if(!t){updStats();writeRules();return setCenter(S.n?'All sorted. '+S.n+' this session. Rules saved to Drive.':'Nothing left to sort. New tickets will show up here.',true);}
+  S.cur=t;render();S.shownAt=performance.now();updStats();
+}
+function rec(t,verdict,channel){return {id:t.id,title:t.title,file_id:t.file_id||null,verdict,channel,features:features(t),ms_to_answer:Math.round(performance.now()-S.shownAt),session_id:S.session,at:new Date().toISOString()};}
+function answer(verdict,channel){
+  const t=S.cur;if(!t)return;
+  const r=rec(t,verdict,channel||'tap');
+  S.hist.push({recs:[r],cards:[t]});push([r]);
+  if(verdict==='noise')toast('Noise');else if(verdict==='signal')toast('Signal');else if(verdict==='done')toast('Marked done');
+  next();
+}
+function push(recs){for(const r of recs){S.buf.push(r);if(r.verdict!=='skip')S.labels[r.id]=r;S.n++;}S.rulesDirty=true;if(S.buf.length>=FLUSH_N)queueBatch();}
+function undo(){
+  const h=S.hist.pop();if(!h)return toast('Nothing to undo');
+  if(h.recs.some(r=>S.buf.indexOf(r)<0)){S.hist.push(h);return toast('Already saved to Drive');}
+  for(const r of h.recs){S.buf.splice(S.buf.indexOf(r),1);delete S.labels[r.id];S.n--;}
+  if(h.sweepKey)delete S.declined[h.sweepKey];
+  if(S.cur)S.queue.unshift(S.cur);
+  for(const c of h.cards.slice().reverse())S.queue.unshift(c);
+  S.cur=null;S.rulesDirty=true;next();toast('Undone');
+}
+function comment(t){const h=S.hist[S.hist.length-1];if(!h)return toast('Sort one first, then say why');
+  for(const r of h.recs)r.comment=(r.comment?r.comment+' ':'')+t;toast('Noted: '+t.slice(0,60));}
+
+// Family sweep: once SWEEP_AT cards of one family all got the same verdict, offer to label the rest of that family at once.
+function sweepOffer(){
+  const fam={};
+  for(const it of Object.values(S.labels)){if(it.verdict!=='noise'&&it.verdict!=='signal')continue;const f=it.features||{};
+    const k=f.fam2;if(!k)continue;const x=fam[k]=fam[k]||{noise:0,signal:0};x[it.verdict]++;}
+  for(const [k,x] of Object.entries(fam)){
+    const n=x.noise+x.signal;if(n<SWEEP_AT||(x.noise&&x.signal)||S.declined[k])continue;
+    const rest=S.queue.filter(t=>t.f&&t.f.fam2===k);if(!rest.length)continue;
+    return {key:k,verdict:x.noise?'noise':'signal',n,rest};
+  }
+  return null;
+}
+function renderSweep(sw){
+  showFoot(false);
+  const word=sw.verdict==='noise'?'noise':'signal';
+  $('main').innerHTML='<div id="stage"><div class="sweep"><h2>You called all '+sw.n+' “'+esc(sw.key)+'…” tickets '+word+'.</h2>'+
+    '<p style="margin:0;color:var(--mute)">'+sw.rest.length+' more like it are waiting:</p><ul>'+sw.rest.map(t=>'<li>'+esc(t.title)+'</li>').join('')+'</ul>'+
+    '<div class="row"><button class="btn" id="swNo">Keep swiping</button><button class="btn '+(word==='noise'?'noise':'signal')+'" id="swYes">All '+sw.rest.length+' are '+word+'</button></div></div></div>';
+  $('swNo').onclick=()=>{S.declined[sw.key]=1;next();};
+  $('swYes').onclick=()=>{
+    const recs=sw.rest.map(t=>rec(t,sw.verdict,'family'));
+    S.queue=S.queue.filter(t=>sw.rest.indexOf(t)<0);
+    S.hist.push({recs,cards:sw.rest,sweepKey:sw.key});push(recs);S.declined[sw.key]=1;toast(recs.length+' marked '+word);next();
+  };
+}
+
+// ---------- saving ----------
+function queueBatch(){if(!S.buf.length)return;S.out.push({stamp:stamp()+'-'+rnd(),items:S.buf});S.buf=[];S.hist=[];keep();flush();}
+async function flush(){
+  if(S.demo||!S.dirs.labels||S.flushing)return;S.flushing=true;
+  try{
+    while(S.out.length){
+      const b=S.out[0],name='labels-'+b.stamp;
+      const body={schema:'ticket-sort.label/1',session_id:S.session,rows_file:S.rowsFile||null,written:new Date().toISOString(),items:b.items};
+      await call('create_file',{parentId:S.dirs.labels,title:name+'.json',textContent:JSON.stringify(body,null,1),contentMimeType:'application/json',disableConversionToGoogleType:true});
+      await call('create_file',{parentId:S.dirs.labels,title:name+'.md',textContent:labelsMd(b,name),contentMimeType:'text/markdown',disableConversionToGoogleType:true}).catch(()=>{});
+      for(const it of b.items)S.prior.push(it);
+      S.out.shift();keep();
+      const noise=b.items.filter(i=>i.verdict==='noise');if(noise.length)await archiveMany(noise,name);
+    }
+  }catch(e){toast('Saving paused: '+(e.message||e)+'. Will retry.');}
+  S.flushing=false;
+}
+// ---------- archive (README section 4) ----------
+async function lease(id){
+  const claim='sort-'+stamp().replace(/-/g,'').toLowerCase()+rnd(),now=Date.now();
+  const body={ticket_id:id,claim_id:claim,holder:'ticket-sort '+S.session,engine:'tower',model:null,acquired_at:new Date(now).toISOString(),expires_at:new Date(now+5*60000).toISOString(),released:false};
+  await call('create_file',{parentId:LEASES,title:id+'.'+claim+'.json',textContent:JSON.stringify(body),contentMimeType:'application/json',disableConversionToGoogleType:true});
+  const fs=await list(LEASES,id+'.',100,'createdTime');const byClaim={};
+  for(const f of fs){const m=new RegExp('^'+id.replace(/-/g,'\\-')+'\\.([^.]+?)(?: \\(\\d+\\))?(?:\\.r(\\d+))?\\.json$').exec(f.title);if(!m)continue;
+    const n=+(m[2]||0);if(!byClaim[m[1]]||byClaim[m[1]].n<n)byClaim[m[1]]={n,f};}
+  let win=null;
+  for(const [cid,x] of Object.entries(byClaim)){let j=null;try{j=JSON.parse(await read(x.f.id));}catch(e){}
+    const live=j?(!j.released&&(j.expires_at?Date.parse(j.expires_at)>now:Date.parse(x.f.modifiedTime)>now-30*60000)):false;
+    if(!live&&cid!==claim)continue;const acq=j&&j.acquired_at||x.f.createdTime;
+    if(!win||acq<win.acq||(acq===win.acq&&cid<win.cid))win={cid,acq};}
+  const release=()=>call('create_file',{parentId:LEASES,title:id+'.'+claim+'.r1.json',textContent:JSON.stringify(Object.assign({},body,{released:true})),contentMimeType:'application/json',disableConversionToGoogleType:true}).catch(()=>{});
+  if(!win||win.cid!==claim){await release();return null;}
+  return release;
+}
+async function moveTicket(id,fileId,from,to){
+  if(!fileId)throw new Error('no case file id');
+  const f=await call('get_file_metadata',{fileId});const folder=f.parentId;
+  const d=await call('get_file_metadata',{fileId:folder});
+  if(d.parentId!==from)throw new Error(d.parentId===to?'already there':'case folder is not directly in the expected folder');
+  const rel=await lease(id);if(!rel)throw new Error('another writer holds the lease; try again later');
+  try{await call('update_file',{fileId:folder,parentId:to});}finally{await rel();}
+  return {folder_id:folder,folder_title:d.title};
+}
+async function archiveMany(items,labelsName){
+  const res=await pool(items,async it=>{const t=S.tickets[it.id]||{};
+    try{const m=await moveTicket(it.id,t.file_id||it.file_id,TICKETS,ARCHIVE);return Object.assign({id:it.id,title:it.title,ok:true,file_id:t.file_id||it.file_id},m);}
+    catch(e){return {id:it.id,title:it.title,ok:false,error:String(e.message||e),file_id:t.file_id||it.file_id};}},4);
+  await logArchive('archive',res,labelsName);
+  const ok=res.filter(r=>r&&r.ok).length,bad=res.length-ok;
+  toast(ok+' archived'+(bad?', '+bad+' not moved (see Archived)':''),2600);
+}
+async function logArchive(kind,res,labelsName){
+  const name=kind+'-'+stamp()+'-'+rnd();
+  const body={schema:'ticket-sort.archive/1',kind,session_id:S.session,labels_file:labelsName||null,at:new Date().toISOString(),
+    tickets_folder:TICKETS,archive_folder:ARCHIVE,items:res.filter(Boolean)};
+  await call('create_file',{parentId:S.dirs.archive,title:name+'.json',textContent:JSON.stringify(body,null,1),contentMimeType:'application/json',disableConversionToGoogleType:true}).catch(()=>{});
+  await call('create_file',{parentId:S.dirs.archive,title:name+'.md',textContent:'# '+name+'\n\n'+(kind==='archive'?'Tickets Elisha swiped as noise, moved from Tickets to Tickets/Archive. Restore: Ticket Sort > Archived, or move the folder back to Tickets in Drive.':'Tickets restored from Tickets/Archive to Tickets.')+' Machine copy: '+name+'.json. Parent: [[Signal Training]]\n\n| Ticket | Title | Moved | Note |\n|---|---|---|---|\n'+
+    body.items.map(r=>'| [['+r.id+']] | '+[r.title,r.ok?'yes':'no',r.error||''].map(cell).join(' | ')+' |').join('\n')+'\n',contentMimeType:'text/markdown',disableConversionToGoogleType:true}).catch(()=>{});
+}
+async function showArchived(){
+  if(S.archOpen){S.archOpen=false;$('bArch').textContent='Archived';S.cur?render():next();return;}
+  if(S.demo||!S.dirs.archive)return toast('Sign in first');
+  S.archOpen=true;S.rulesOpen=false;$('bRules').textContent='Rules';$('bArch').textContent='Back';showFoot(false);
+  $('main').innerHTML='<div id="rules"><p>Loading archived tickets…</p></div>';
+  const fs=[].concat(...await Promise.all([list(S.dirs.archive,'archive-',300),list(S.dirs.archive,'restore-',300)])).filter(f=>/\.json$/.test(f.title));
+  const logs=(await pool(fs,f=>read(f.id).then(JSON.parse))).filter(Boolean).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  const st={};for(const l of logs)for(const r of l.items||[]){if(!r.ok)continue;st[r.id]=l.kind==='archive'?Object.assign({},r,{at:l.at}):null;}
+  const failed=[];for(const l of logs)if(l.kind==='archive')for(const r of l.items||[])if(!r.ok&&!st[r.id])failed.push(r);
+  const rows=Object.values(st).filter(Boolean).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  $('main').innerHTML='<div id="rules"><h3>Archived as noise ('+rows.length+')</h3><p style="margin:0 0 8px;color:var(--mute)">These folders sit in Tickets/Archive. Restore puts one back on your board.</p>'+
+    (rows.length?'<table>'+rows.map(r=>'<tr><td>'+esc(r.title)+'<br><span style="color:var(--mute)">'+esc(r.id)+'</span></td><td><button class="btn small" data-r="'+esc(r.id)+'">Restore</button></td></tr>').join('')+'</table>':'<p>Nothing archived yet.</p>')+
+    (failed.length?'<h3>Not moved</h3><table>'+failed.map(r=>'<tr><td>'+esc(r.title)+'</td><td>'+esc(r.error)+'</td></tr>').join('')+'</table>':'')+'</div>';
+  $('main').querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const r=st[b.dataset.r];b.disabled=true;b.textContent='…';
+    let out;try{const m=await moveTicket(r.id,r.file_id,ARCHIVE,TICKETS);out=Object.assign({id:r.id,title:r.title,ok:true,file_id:r.file_id},m);}
+    catch(e){out={id:r.id,title:r.title,ok:false,error:String(e.message||e),file_id:r.file_id};}
+    await logArchive('restore',[out]);b.textContent=out.ok?'Restored':'Failed';toast(out.ok?'Restored to your board':'Restore failed: '+out.error,2600);});
+}
+const cell=x=>String(x==null?'':x).replace(/\|/g,'/').replace(/\n/g,' ');
+function labelsMd(b,name){
+  return '# '+name+'\n\nTicket Sort labels from Elisha, session '+S.session+'. Machine copy: '+name+'.json. Parent: [[Signal Training]]\n\n| Ticket | Title | Verdict | How | Why |\n|---|---|---|---|---|\n'+
+    b.items.map(i=>'| [['+i.id+']] | '+[i.title,i.verdict,i.channel,i.comment||''].map(cell).join(' | ')+' |').join('\n')+'\n';
+}
+async function writeRules(force){
+  if(S.demo||!S.dirs.rules||!S.rulesDirty)return;
+  if(!force&&Date.now()-S.lastRules<5*60000)return;
+  queueBatch();
+  const rules=learn(),open=Object.values(S.tickets),pred={noise:[],signal:[],unknown:[]};
+  for(const t of open){const lab=S.labels[t.id];
+    if(lab&&(lab.verdict==='noise'||lab.verdict==='signal'))continue;
+    const r=predict(t,rules);pred[r?r.verdict:'unknown'].push(t.id);}
+  const labs=Object.values(S.labels);
+  const body={schema:'ticket-sort.rules/1',built_at:new Date().toISOString(),built_by:'sort.html',min_n:MIN_N,min_share:MIN_SHARE,
+    label_counts:{noise:labs.filter(l=>l.verdict==='noise').length,signal:labs.filter(l=>l.verdict==='signal').length,done:labs.filter(l=>l.verdict==='done').length},
+    labeled:{noise:labs.filter(l=>l.verdict==='noise').map(l=>l.id),signal:labs.filter(l=>l.verdict==='signal').map(l=>l.id),done:labs.filter(l=>l.verdict==='done').map(l=>l.id)},
+    rules:rules.map(r=>({key:r.key,value:r.value,verdict:r.verdict,noise:r.noise,signal:r.signal,n:r.n,share:r.share,examples:r.examples})),
+    predictions:pred};
+  const name='rules-'+stamp();
+  try{
+    await call('create_file',{parentId:S.dirs.rules,title:name+'.json',textContent:JSON.stringify(body,null,1),contentMimeType:'application/json',disableConversionToGoogleType:true});
+    await call('create_file',{parentId:S.dirs.rules,title:'RULES-'+name.slice(6)+'.md',textContent:rulesMd(body,name),contentMimeType:'text/markdown',disableConversionToGoogleType:true}).catch(()=>{});
+    S.rulesDirty=false;S.lastRules=Date.now();
+  }catch(e){toast('Rules not saved: '+(e.message||e));}
+}
+const KEY_WORDS={'fam2':'Title starts with','fam1':'First word','src+status':'Source and status','src+age':'Source and age','src':'Source'};
+function ruleLabel(r){if(r.key==='src')return SRC_NAME[r.value]||r.value;if(r.key.startsWith('src+')){const [a,b]=r.value.split('|');return (SRC_NAME[a]||a)+', '+b;}return '“'+r.value+'…”';}
+function rulesMd(b,name){
+  return '# Ticket rules '+b.built_at.slice(0,16).replace('T',' ')+' UTC\n\nLearned from Elisha\'s Ticket Sort swipes. Machine copy: '+name+'.json. Method: [[Signal Training]] README section 3. Parent: [[Signal Training]]\n\n'+
+    'Labels: '+b.label_counts.noise+' noise, '+b.label_counts.signal+' signal, '+b.label_counts.done+' done.\n\n'+
+    'Predicted for the open tickets he has not sorted yet: '+b.predictions.noise.length+' noise, '+b.predictions.signal.length+' signal, '+b.predictions.unknown.length+' unknown.\n\n'+
+    '| Rule | Match | Verdict | Noise | Signal | Examples |\n|---|---|---|---|---|---|\n'+
+    b.rules.map(r=>'| '+[KEY_WORDS[r.key]||r.key,ruleLabel(r),r.verdict,r.noise,r.signal,r.examples.join('; ')].map(cell).join(' | ')+' |').join('\n')+'\n';
+}
+addEventListener('visibilitychange',()=>{if(document.hidden){queueBatch();writeRules();}});
+setInterval(()=>{const h=S.buf[S.buf.length-1];if(h&&Date.now()-Date.parse(h.at)>30000)queueBatch();},5000);
+
+// ---------- render ----------
+function showFoot(on){$('foot').hidden=!on;$('foot2').hidden=!on;}
+function setCenter(msg,end){$('main').innerHTML='<div class="center"><p>'+esc(msg)+'</p>'+(end?'<button class="btn" id="again">Check for new tickets</button>':'')+'</div>';showFoot(false);
+  if(end){$('again').onclick=()=>{queueBatch();S.demo?(S.tickets=demoTickets(),buildQueue()):loadDrive().catch(fail);};}}
+const STATUS_WORD={WORKING:'open',STALLED:'waiting on someone',UNREVIEWED:'never reviewed',UNAPPROVED:'not approved',SCHEDULED:'scheduled'};
+function cardHtml(t,cls){
+  const f=t.f||features(t),d=ageDays(t.id),same=S.queue.filter(x=>x.f&&x.f.fam2===f.fam2).length;
+  const late=t.due&&/^\d{4}-\d{2}-\d{2}/.test(t.due)&&Date.parse(t.due)<Date.now()-864e5;
+  return '<div class="card '+(cls||'')+'"><span class="stamp s">SIGNAL</span><span class="stamp n">NOISE</span><span class="stamp d">DONE</span>'+
+    '<h2>'+esc(t.title)+'</h2><div class="meta"><span>'+esc(SRC_NAME[f.src]||f.src)+'</span><span>'+(d==null?'':d===0?'today':d+' days old')+'</span>'+
+    '<span>'+esc(STATUS_WORD[t.status]||t.status||'')+'</span>'+(t.due?'<span class="'+(late?'late':'')+'">due '+esc(String(t.due).slice(0,10))+'</span>':'')+'</div>'+
+    (t.next&&t.next!==t.title?'<div class="next"><b>Next step:</b> '+esc(String(t.next).slice(0,600))+'</div>':'<div class="next"></div>')+
+    '<div class="fam">'+esc(t.id)+(same?' · '+same+' more like this':'')+'</div></div>';
+}
+function render(){
+  const t=S.cur;showFoot(true);
+  const nx=S.queue[0];
+  $('main').innerHTML='<div id="stage">'+(nx?cardHtml(nx,'back'):'')+cardHtml(t,'top')+'</div>';
+  drag($('main').querySelector('.card.top'));
+}
+function drag(el){
+  let sx=0,sy=0,dx=0,dy=0,on=false;const sn=el.querySelector('.stamp.n'),ss=el.querySelector('.stamp.s'),sd=el.querySelector('.stamp.d');
+  el.addEventListener('pointerdown',e=>{on=true;sx=e.clientX;sy=e.clientY;dx=dy=0;el.setPointerCapture(e.pointerId);el.style.transition='none';});
+  el.addEventListener('pointermove',e=>{if(!on)return;dx=e.clientX-sx;dy=e.clientY-sy;
+    el.style.transform='translate('+dx+'px,'+dy+'px) rotate('+(dx/18)+'deg)';
+    sn.style.opacity=Math.max(0,Math.min(1,-dx/100));ss.style.opacity=Math.max(0,Math.min(1,dx/100));sd.style.opacity=Math.abs(dx)<60?Math.max(0,Math.min(1,-dy/110)):0;});
+  const end=()=>{if(!on)return;on=false;el.style.transition='transform .2s';
+    const W=innerWidth;let v=null;
+    if(dx<-90&&Math.abs(dx)>Math.abs(dy))v='noise';else if(dx>90&&Math.abs(dx)>Math.abs(dy))v='signal';else if(dy<-110&&Math.abs(dy)>Math.abs(dx))v='done';
+    if(!v){el.style.transform='';sn.style.opacity=ss.style.opacity=sd.style.opacity=0;return;}
+    el.style.transform=v==='done'?'translate(0,-120vh)':'translate('+(v==='noise'?-1.5*W:1.5*W)+'px,'+dy+'px) rotate('+(v==='noise'?-25:25)+'deg)';
+    setTimeout(()=>answer(v,'swipe'),160);};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+function updStats(){
+  $('left').textContent=S.queue.length+(S.cur?1:0)+' left';
+  const l=Object.values(S.labels);$('tally').textContent='✕'+l.filter(x=>x.verdict==='noise').length+' ✓'+l.filter(x=>x.verdict==='signal').length;
+}
+function showRules(){
+  if(S.rulesOpen){S.rulesOpen=false;$('bRules').textContent='Rules';S.cur?render():next();return;}
+  S.rulesOpen=true;S.archOpen=false;$('bArch').textContent='Archived';$('bRules').textContent='Back';showFoot(false);
+  const rules=learn();let pn=0,ps=0;
+  for(const t of Object.values(S.tickets)){if(S.labels[t.id])continue;const r=predict(t,rules);if(r)r.verdict==='noise'?pn++:ps++;}
+  $('main').innerHTML='<div id="rules"><h3>What your swipes have taught so far</h3><p style="margin:0 0 8px;color:var(--mute)">A rule appears once '+MIN_N+'+ tickets that share a trait get the same answer at least '+Math.round(MIN_SHARE*100)+'% of the time. Unsorted tickets the rules already cover: '+pn+' look like noise, '+ps+' like signal.</p>'+
+    (rules.length?'<table><tr><th>Trait</th><th>Verdict</th><th>✕ / ✓</th></tr>'+rules.map(r=>'<tr><td>'+esc(KEY_WORDS[r.key])+': '+esc(ruleLabel(r))+'</td><td class="'+(r.verdict==='noise'?'n':'s')+'">'+r.verdict+'</td><td>'+r.noise+' / '+r.signal+'</td></tr>').join('')+'</table>':'<p>No rules yet. Keep swiping.</p>')+
+    (S.demo?'':'<p><button class="btn" id="saveR">Save rules to Drive now</button></p>')+'</div>';
+  if($('saveR'))$('saveR').onclick=()=>{S.rulesDirty=true;writeRules(true).then(()=>toast('Rules saved'));};
+}
+$('bRules').onclick=showRules;
+$('bArch').onclick=()=>showArchived().catch(e=>toast('Could not load: '+(e.message||e)));
+
+// ---------- controls ----------
+$('bNoise').onclick=()=>answer('noise');$('bSignal').onclick=()=>answer('signal');$('bDone').onclick=()=>answer('done');
+$('bSkip').onclick=()=>{if(!S.cur)return;const t=S.cur;S.hist.push({recs:[],cards:[]});S.queue.push(t);next();};
+$('bUndo').onclick=undo;
+addEventListener('keydown',e=>{
+  if(!S.cur)return;const k=e.key;
+  if(k==='ArrowLeft')answer('noise','key');else if(k==='ArrowRight')answer('signal','key');else if(k==='ArrowUp')answer('done','key');
+  else if(k===' '){e.preventDefault();$('bSkip').click();}else if((e.metaKey||e.ctrlKey)&&k==='z')undo();
+});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let why=null;
+function hear(onText,onEnd){if(!SR){toast('Voice input is not available in this browser');return null;}
+  const r=new SR();r.lang='en-US';r.interimResults=false;r.onresult=e=>onText(e.results[e.results.length-1][0].transcript);
+  r.onerror=e=>{if(e.error==='not-allowed')toast('Microphone blocked');};r.onend=()=>onEnd&&onEnd();try{r.start();}catch(e){}return r;}
+$('mic').addEventListener('pointerdown',e=>{e.preventDefault();$('mic').classList.add('on');why=hear(comment,()=>$('mic').classList.remove('on'));});
+const micUp=()=>{if(why)try{why.stop();}catch(e){}};$('mic').addEventListener('pointerup',micUp);$('mic').addEventListener('pointerleave',micUp);
+
+// ---------- start ----------
+function fail(e){setCenter('Something went wrong: '+(e.message||e),true);}
+HOST.auth.onNeed=()=>{toast('Sign-in expired. Tap anywhere to renew.');addEventListener('click',()=>HOST.signIn(true).catch(()=>{}),{once:true});};
+$('go').onclick=()=>{if(HOST.fresh())return loadDrive().catch(fail);HOST.signIn(false).then(()=>loadDrive().catch(fail),e=>toast('Sign-in did not finish: '+e.message));};
+function demoTickets(){const T={};[
+  ['TKT-20261129-501','Prior open items still stand: Powerhouse PMO Kick-Off Call invite','WORKING'],
+  ['TKT-20261130-502','Prior open items still stand: Powerhouse PMO Kick-Off Call invite','WORKING'],
+  ['TKT-20261201-502','Prior open items still stand: Powerhouse PMO Kick-Off Call invite','WORKING'],
+  ['TKT-20261202-502','Prior open items still stand: Latashia invite','WORKING'],
+  ['TKT-20261123-501','Contact 23 group members this week','WORKING'],
+  ['TKT-20261130-501','Contact 23 group members this week','WORKING'],
+  ['TKT-20261126-301','Pick up contacts','WORKING'],
+  ['TKT-20261102-504','Decide by Nov 6: list personalized dental holiday ornaments','WORKING'],
+  ['TKT-20261001-603','Hear back from Dad on spare tokens','STALLED'],
+  ['TKT-20260819-004','Complete Mortgage Assumption and Alora Buyout','WORKING']
+].forEach(([id,title,status])=>T[id]={id,title,status,next:''});return T;}
+$('demo').onclick=()=>{S.demo=true;S.tickets=demoTickets();buildQueue();toast('Sample cards: nothing is saved');};
+if(HOST.fresh())loadDrive().catch(fail);
+})();
+</script>
+</body>
+</html>

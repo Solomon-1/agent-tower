@@ -8,4 +8,6 @@ Elisha's Agent Tower as a home-screen app. Open https://solomon-1.github.io/agen
 - `site.json`: which build is current.
 - `signal.html`: Signal Desk, fast blind picks (tap, swipe, or hands-free voice) that train the agent engine. Reads asks from Drive Agent Tower/Evolution Lab/asks and writes answers to Evolution Lab/signals. Open https://solomon-1.github.io/agent-tower/signal.html.
 
+- `sort.html`: Ticket Sort, swipe open tickets left (noise, moved to Tickets/Archive, restorable), right (signal) or up (already done). Labels and the rules learned from them go to Drive Agent Tower/Signal Training (contract in its README.md). Open https://solomon-1.github.io/agent-tower/sort.html.
+
 The Agent Tower UI thread publishes new builds here. Do not edit `site.bin` by hand.
